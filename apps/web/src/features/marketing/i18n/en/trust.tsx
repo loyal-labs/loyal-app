@@ -172,6 +172,22 @@ export const enTrust = {
           </>
         ),
       },
+      solanaWallets: {
+        title: "Solana wallet directory",
+        body: (
+          <>
+            Loyal is listed in the wallet directory on Solana&apos;s own site,
+            next to Phantom, Solflare and Backpack. See it at{" "}
+            <Link
+              className={TRUST_LINK_CLASS}
+              href="https://solana.com/wallets"
+            >
+              solana.com/wallets
+            </Link>
+            .
+          </>
+        ),
+      },
     },
     closing: "Also featured by Solana Mobile and backed by Superteam.",
   },

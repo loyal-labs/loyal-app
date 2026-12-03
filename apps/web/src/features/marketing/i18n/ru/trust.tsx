@@ -175,6 +175,22 @@ export const ruTrust: TrustDict = {
           </>
         ),
       },
+      solanaWallets: {
+        title: "Каталог кошельков Solana",
+        body: (
+          <>
+            Loyal входит в каталог кошельков на официальном сайте Solana
+            вместе с Phantom, Solflare и Backpack. Посмотреть можно на{" "}
+            <Link
+              className={TRUST_LINK_CLASS}
+              href="https://solana.com/wallets"
+            >
+              solana.com/wallets
+            </Link>
+            .
+          </>
+        ),
+      },
     },
     closing: "Кроме того, Solana Mobile включила Loyal в подборку Seeker Summer, а Superteam его поддерживает.",
   },

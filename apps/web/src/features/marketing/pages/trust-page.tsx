@@ -7,6 +7,7 @@ import {
   ListChecks,
   ShieldCheck,
   TrendingUp,
+  Wallet,
 } from "lucide-react";
 
 import { LandingFaq } from "@/components/landing-faq";
@@ -167,7 +168,7 @@ export function TrustPage({
         title={dict.onTheRecord.title}
         description={dict.onTheRecord.description}
         variant="muted"
-        columns={2}
+        columns={3}
         cards={[
           {
             icon: <FileText className="size-16 text-[#f9363c]" />,
@@ -178,6 +179,11 @@ export function TrustPage({
             icon: <Landmark className="size-16 text-[#f9363c]" />,
             title: dict.onTheRecord.cards.metadao.title,
             body: dict.onTheRecord.cards.metadao.body,
+          },
+          {
+            icon: <Wallet className="size-16 text-[#f9363c]" />,
+            title: dict.onTheRecord.cards.solanaWallets.title,
+            body: dict.onTheRecord.cards.solanaWallets.body,
           },
         ]}
         closingStatement={
