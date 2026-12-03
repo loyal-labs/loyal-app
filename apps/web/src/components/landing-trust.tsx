@@ -1,31 +1,49 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { LandingDict } from "@/features/marketing/i18n/en/landing";
 import { type Locale, localizedHref } from "@/features/marketing/i18n/locale";
 
-const SQUADS_URL = "https://squads.so";
+// Phrases in the trust copy that become links, so the copy can stay a plain
+// string. The wallets link keeps "solana.com/wallets" as visible text so the
+// listing reads (and can be checked) even when the page is read as plain text.
+const TRUST_LINKS = [
+  { label: "Squads", href: "https://squads.so" },
+  { label: "solana.com/wallets", href: "https://solana.com/wallets" },
+] as const;
 
-// Links the first "Squads" mention so the copy can stay a plain string.
-function withSquadsLink(text: string) {
-  const index = text.indexOf("Squads");
-  if (index === -1) {
-    return text;
-  }
-  return (
-    <>
-      {text.slice(0, index)}
+// Links the first mention of each phrase in TRUST_LINKS.
+function withTrustLinks(text: string) {
+  const matches = TRUST_LINKS.map((link) => ({
+    ...link,
+    index: text.indexOf(link.label),
+  }))
+    .filter((match) => match.index !== -1)
+    .sort((a, b) => a.index - b.index);
+
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const match of matches) {
+    if (match.index < cursor) {
+      continue;
+    }
+    parts.push(text.slice(cursor, match.index));
+    parts.push(
       <a
         className="underline underline-offset-2 hover:text-black"
-        href={SQUADS_URL}
+        href={match.href}
+        key={match.label}
         rel="noopener noreferrer"
         target="_blank"
       >
-        Squads
+        {match.label}
       </a>
-      {text.slice(index + "Squads".length)}
-    </>
-  );
+    );
+    cursor = match.index + match.label.length;
+  }
+  parts.push(text.slice(cursor));
+  return parts;
 }
 
 export function LandingTrust({
@@ -51,7 +69,7 @@ export function LandingTrust({
             </h2>
 
             <p className="max-w-[620px] text-[18px] leading-[1.2] tracking-[-0.02em] text-black/60 lg:text-[24px] lg:tracking-[-0.48px]">
-              {withSquadsLink(copy.standard)}
+              {withTrustLinks(copy.standard)}
             </p>
 
             <p className="max-w-[620px] text-[18px] leading-[1.2] tracking-[-0.02em] text-black/60 lg:text-[24px] lg:tracking-[-0.48px]">

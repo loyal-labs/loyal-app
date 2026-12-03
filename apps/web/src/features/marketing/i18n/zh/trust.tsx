@@ -165,6 +165,21 @@ export const zhTrust: TrustDict = {
           </>
         ),
       },
+      solanaWallets: {
+        title: "Solana 钱包目录",
+        body: (
+          <>
+            Loyal 已收录于 Solana 官方网站的钱包目录，与 Phantom、Solflare 和 Backpack 并列。查看地址：
+            <Link
+              className={TRUST_LINK_CLASS}
+              href="https://solana.com/wallets"
+            >
+              solana.com/wallets
+            </Link>
+            。
+          </>
+        ),
+      },
     },
     closing: "此外，Solana Mobile 将 Loyal 收录进 Seeker Summer 精选，Superteam 也为其提供支持。",
   },
