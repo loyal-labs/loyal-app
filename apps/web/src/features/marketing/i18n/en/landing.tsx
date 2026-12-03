@@ -95,7 +95,7 @@ export const enLanding = {
   trust: {
     title: "Your funds are secured by Squads",
     standard:
-      "The smart account standard on Solana, trusted by 450+ teams to secure over $15 billion. Loyal never holds your keys.",
+      "The smart account standard on Solana, trusted by 450+ teams to secure over $15 billion. Loyal never holds your keys and is listed on solana.com/wallets.",
     automation:
       "Earn's automation can only withdraw from and deposit into whitelisted Kamino reserves inside your own account. The worst it can do is pick a lower rate. No user funds lost since October 2025.",
     securedCta: "How your funds are secured",

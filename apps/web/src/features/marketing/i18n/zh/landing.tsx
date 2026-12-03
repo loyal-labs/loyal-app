@@ -89,7 +89,7 @@ export const zhLanding: LandingDict = {
   trust: {
     title: "你的资金由 Squads 保护",
     standard:
-      "Squads 是 Solana 上的智能账户标准，450 多个团队用它保护着超过 150 亿美元的资产。Loyal 从不持有你的密钥。",
+      "Squads 是 Solana 上的智能账户标准，450 多个团队用它保护着超过 150 亿美元的资产。Loyal 从不持有你的密钥，并已收录于 solana.com/wallets 钱包目录。",
     automation:
       "在你自己的账户内，Earn 的自动化程序只能做两件事：向白名单内的 Kamino（Solana 上最大的借贷协议）储备池存入资金，以及从中提取资金。它最坏也只是选中一个较低的利率。自 2025 年 10 月以来，没有任何用户资金损失。",
     securedCta: "资金如何受到保护",
