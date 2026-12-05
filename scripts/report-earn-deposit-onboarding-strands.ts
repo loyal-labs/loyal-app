@@ -4,7 +4,7 @@ const YIELD_DATABASE_URL_ENV_NAME = "NEON_DATABASE_URL";
 
 function printHelpAndExit(): never {
   console.log(`Usage:
-  op run --env-file=.env.1password -- sh -c 'bun run scripts/report-earn-deposit-onboarding-strands.ts'
+  opx run -- sh -c 'bun run scripts/report-earn-deposit-onboarding-strands.ts'
 
 Reports recoverable Earn deposit onboarding rows and stranded policy/vault state.
 This script is read-only and never mutates live data.

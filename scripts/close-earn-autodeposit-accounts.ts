@@ -75,7 +75,7 @@ type PolicyCandidate = {
 
 function printHelpAndExit(): never {
   console.log(`Usage:
-  op run --env-file=.env.1password -- sh -c 'bun run scripts/close-earn-autodeposit-accounts.ts --settings-pda <PUBKEY> --wallet-address <PUBKEY> [--execute]'
+  opx run -- sh -c 'bun run scripts/close-earn-autodeposit-accounts.ts --settings-pda <PUBKEY> --wallet-address <PUBKEY> [--execute]'
 
 Required:
   --settings-pda <PUBKEY>     Smart-account Settings PDA to inspect.

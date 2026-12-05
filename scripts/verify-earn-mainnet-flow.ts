@@ -1644,9 +1644,8 @@ async function readGitCommit(cwd: string): Promise<string | null> {
 
 function opRunSiblingCargoCommand(args: readonly string[]): readonly string[] {
   return [
-    "op",
+    "opx",
     "run",
-    "--env-file=.env.1password",
     "--",
     "sh",
     "-c",

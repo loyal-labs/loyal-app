@@ -1,0 +1,14 @@
+[default]
+sa = "loyal-dev"
+vault = "wfggzrdjijwwhxobiigegtamma"
+item = "twloe534k2hcm3nmvre723cnxy"
+
+[demo]
+sa = "loyal-dev"
+vault = "wfggzrdjijwwhxobiigegtamma"
+item = "4rniygsqcq3ehmx23avz2zxzk4"
+
+[yield]
+sa = "loyal-dev"
+vault = "wfggzrdjijwwhxobiigegtamma"
+item = "xaphhbag3hb6l5j2icn4w7poki"

@@ -6,15 +6,22 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Secrets
 
-Use the 1Password Environment `loyal-frontend-devnet` for local frontend devnet secrets. The environment is mounted at `.env.1password`, which is ignored by Git through `.env*`.
+Use `opx` (configured in `.opx.toml`, backed by the `loyal-dev` 1Password Service Account with no desktop 10-mount cap and full worktree support) for non-mainnet secrets:
 
-Do not write plaintext secrets to `.env` files, source files, command arguments, logs, or chat. When a command needs environment variables, use the 1Password CLI with the mounted env file:
+- `default` (`loyal-frontend-devnet`), `demo` (`loyal-demo`), `yield` (`loyal-noncritical-env`).
+
+Do not write plaintext secrets to `.env` files, source files, command arguments, logs, or chat. When a command needs environment variables, run it via `opx` (and list or update keys without printing values):
 
 ```sh
-op run --env-file=.env.1password -- sh -c '<command>'
+opx names
+opx run -- sh -c '<command>'
+opx run -p default,demo -- sh -c '<command>'
+opx set <KEY> --from-stdin
 ```
 
-Keep shell variable expansion inside the `sh -c` subprocess so `op run` injects values before the command reads them.
+Keep shell variable expansion inside the `sh -c` subprocess so `opx run` injects values before the command reads them.
+
+Mainnet secrets remain owner-only and are NOT in `sa-loyal-dev`; `dev:1pass:main` and `.env.mainnet.1password` stay untouched for owner-only runs.
 
 ## Project Overview
 

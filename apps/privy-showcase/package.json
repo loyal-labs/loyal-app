@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:1pass": "opx run -p default,demo -- bun run dev",
     "lint": "eslint src scripts",
     "typecheck": "tsc --noEmit",
     "test": "bun test src",

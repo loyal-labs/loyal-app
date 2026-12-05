@@ -61,7 +61,7 @@ type OrphanEarnPolicyCandidate = OrphanEarnPolicyInput & {
 
 function printHelpAndExit(): never {
   console.log(`Usage:
-  op run --env-file=.env.1password -- sh -c 'bun run scripts/close-orphan-earn-policies.ts --settings-pda <PUBKEY> [--execute]'
+  opx run -- sh -c 'bun run scripts/close-orphan-earn-policies.ts --settings-pda <PUBKEY> [--execute]'
 
 Required:
   --settings-pda <PUBKEY>   Smart-account Settings PDA to inspect.

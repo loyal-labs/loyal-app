@@ -42,7 +42,7 @@ type HistoryPoint = {
 
 function printHelpAndExit(): never {
   console.log(`Usage:
-  op run --env-file=.env.1password -- sh -c 'bun run scripts/backfill-reserve-apy-from-kamino-api.ts \\
+  opx run -- sh -c 'bun run scripts/backfill-reserve-apy-from-kamino-api.ts \\
       --market <MARKET_PUBKEY> --reserve <RESERVE_PUBKEY> \\
       --start 2026-06-25T00:00:00Z --end 2026-07-10T00:00:00Z [--execute]'
 

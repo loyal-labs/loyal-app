@@ -6,10 +6,10 @@ This isolated example proves that a Privy embedded Solana wallet can own and sig
 
 1. Create a Privy app and allow its local/deployed origin.
 2. Enable email login, automatic Solana embedded-wallet creation, and **Return user data in an identity token**.
-3. Mount the values in `.env.example` through 1Password. `PRIVY_SHOWCASE_POLICY_SIGNER_PK` is a persistent base58-encoded 64-byte Solana keypair. Its public key becomes the policy signer and must never be a root Settings signer.
+3. Supply the values in `.env.example` from 1Password via `.opx.toml` (`default` + `demo` profiles: `opx run -p default,demo -- ...`; inspect keys with `opx names -p demo`). `PRIVY_SHOWCASE_POLICY_SIGNER_PK` is a persistent base58-encoded 64-byte Solana keypair. Its public key becomes the policy signer and must never be a root Settings signer.
 4. Fund the Privy wallet with enough mainnet SOL for rent/fees and canonical mainnet USDC for the bounded canary. Fund the backend signer with only enough SOL for the delegated sweep fee.
 
-Run `bun run --cwd examples/privy-showcase dev`. The app and automated checks are mainnet-only. Automated verification never submits a transaction; a live canary requires explicit user action in the UI.
+Run `bun run --cwd apps/privy-showcase dev:1pass` (which wraps `opx run -p default,demo -- bun run dev`). The app and automated checks are mainnet-only. Automated verification never submits a transaction; a live canary requires explicit user action in the UI.
 
 ## Trust boundary
 
