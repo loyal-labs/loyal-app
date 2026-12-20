@@ -3,11 +3,8 @@ import assert from "node:assert/strict";
 
 const checks = [
   ["Web entry", "https://app.askloyal.com/app", "text/html"],
-  [
-    "ClickStack API",
-    "https://observability.askloyal.com/api/health",
-    "application/json",
-  ],
+  // observability.askloyal.com sits behind Cloudflare Access, so an
+  // unauthenticated runner cannot reach its health endpoint.
 ];
 const failures = [];
 for (const [name, url, contentType] of checks) {

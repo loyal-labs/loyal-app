@@ -9,7 +9,7 @@ on:
       - "scripts/observability/**"
   workflow_dispatch:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "29 */6 * * *"
 permissions:
   contents: read
 concurrency:
