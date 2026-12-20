@@ -142,6 +142,10 @@ import {
   type EarnWithdrawPrepareResponse,
   hydratePreparedEarnUsdcWithdraw,
 } from "@/lib/yield-optimization/earn-withdraw-prepare-contracts.shared";
+import {
+  hydratePreparedOperation,
+  type WirePreparedLoyalSmartAccountsOperation,
+} from "@/lib/smart-accounts/prepared-operation-wire.shared";
 
 import { useSolanaWalletDataClient } from "./use-solana-wallet-data-client";
 import { createTokenMarketMintsSignature } from "./use-wallet-desktop-data";
@@ -491,6 +495,12 @@ export type EarnDepositRequest = {
   preparedDeposit?: SmartAccountPreparedEarnUsdcDeposit;
 };
 
+export type EarnPolicyRotationResult = {
+  success: boolean;
+  signatures?: string[];
+  error?: string;
+};
+
 export type EarnPolicySetupResult = {
   success: boolean;
   signature?: string;
@@ -742,6 +752,7 @@ type PreparedEarnOperation =
   | "earn cleanup"
   | "deposit"
   | "policy finalize"
+  | "policy rotation"
   | "policy setup"
   | "setup policy setup"
   | "withdrawal";
@@ -1208,6 +1219,7 @@ export type SmartAccountSidebarData = {
   executeEarnPolicySetup: (options?: {
     force?: boolean;
   }) => Promise<EarnPolicySetupResult>;
+  executeEarnPolicyRotation: () => Promise<EarnPolicyRotationResult>;
   executeEarnWithdraw: (
     request: EarnWithdrawRequest
   ) => Promise<EarnWithdrawResult>;
@@ -1928,6 +1940,15 @@ export async function prepareEarnDepositOnServer(args: {
           "Update your Earn policy before depositing this asset."
       );
     }
+    if (
+      response.status === 409 &&
+      payload?.error?.code === "earn_policy_rotation_required"
+    ) {
+      throw new EarnPolicyRotationRequiredClientError(
+        payload.error.message ??
+          "Update your Earn policy before depositing."
+      );
+    }
     throw new EarnPrepareRequestError(
       payload?.error?.message ?? "Failed to prepare earn deposit.",
       {
@@ -1948,6 +1969,65 @@ export class EarnPolicyUpdateRequiredClientError extends Error {
     super(message);
     this.name = "EarnPolicyUpdateRequiredClientError";
   }
+}
+
+// The wallet's Earn policies name a retired, compromised router key. The
+// server refuses to reuse them; the owner signs the rotation from
+// prepareEarnPolicyRotationOnServer, which removes them and installs a pair
+// for the current router key.
+export class EarnPolicyRotationRequiredClientError extends Error {
+  readonly code = "earn_policy_rotation_required";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "EarnPolicyRotationRequiredClientError";
+  }
+}
+
+type EarnPolicyRotatePrepareResponse = {
+  newPolicySigner: string;
+  persistence?: { cluster: string } | null;
+  retiredPolicyAddresses: string[];
+  settingsPda: string;
+  transactions: {
+    operation: WirePreparedLoyalSmartAccountsOperation;
+    removedPolicyAccounts: string[];
+    stage: string;
+  }[];
+};
+
+// Resolves to null when the server finds nothing left to rotate, as after a
+// rotation that already landed.
+async function prepareEarnPolicyRotationOnServer(): Promise<EarnPolicyRotatePrepareResponse | null> {
+  const response = await fetch(
+    "/api/smart-accounts/earn/policy/rotate/prepare",
+    {
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    }
+  );
+
+  if (!response.ok) {
+    const payload = (await response
+      .json()
+      .catch(() => null)) as SmartAccountRouteErrorResponse | null;
+    if (
+      response.status === 409 &&
+      payload?.error?.code === "policy_rotation_not_required"
+    ) {
+      return null;
+    }
+    throw new Error(
+      payload?.error?.message ?? "Failed to prepare Earn policy update."
+    );
+  }
+
+  const payload = (await response.json()) as EarnPolicyRotatePrepareResponse;
+  if (!Array.isArray(payload.transactions) || payload.transactions.length === 0) {
+    throw new Error("Prepared Earn policy update has no transactions.");
+  }
+  return payload;
 }
 
 export async function prepareEarnWithdrawOnServer(args: {
@@ -6144,6 +6224,85 @@ export function useSmartAccountSidebarData(
     [connection, earnState, solanaEnv, user?.walletAddress, wallet]
   );
 
+  // Sends the server-built rotation in order: each transaction confirms
+  // before the next is signed, so a failure leaves a state the next prepare
+  // resumes from.
+  const executeEarnPolicyRotation = useCallback(
+    async (): Promise<EarnPolicyRotationResult> => {
+      const walletAddress = wallet.publicKey?.toBase58();
+      if (!walletAddress || !user?.walletAddress) {
+        return {
+          success: false,
+          error: "Connect the authenticated wallet to sign this action.",
+        };
+      }
+      if (walletAddress !== user.walletAddress) {
+        return {
+          success: false,
+          error: "Connected wallet does not match the authenticated wallet.",
+        };
+      }
+      const walletBridge = createWalletAdapterBridge(wallet);
+      if (!walletBridge) {
+        return {
+          success: false,
+          error: "Connected wallet cannot sign transactions.",
+        };
+      }
+
+      const expectedEarnCluster = resolveEarnLoyalCluster(solanaEnv);
+      setIsActionPending(true);
+      const signatures: string[] = [];
+      try {
+        const rotation = await prepareEarnPolicyRotationOnServer();
+        if (!rotation) {
+          return { success: true, signatures };
+        }
+        for (const transaction of rotation.transactions) {
+          if (transaction.operation.payer !== walletAddress) {
+            return {
+              success: false,
+              error:
+                "Prepared Earn policy update names another fee payer. Review Earn again before signing.",
+              signatures,
+            };
+          }
+          const sendResult = await sendPreparedEarnWithClusterPreflight({
+            expectedCluster: expectedEarnCluster,
+            operation: "policy rotation",
+            preparedCluster: rotation.persistence?.cluster ?? expectedEarnCluster,
+            send: () =>
+              sendPreparedWithWallet({
+                connection,
+                wallet: walletBridge,
+                prepared: hydratePreparedOperation(transaction.operation),
+                confirm: true,
+              }),
+          });
+          if (!sendResult.success) {
+            return { ...sendResult, signatures };
+          }
+          signatures.push(sendResult.signature);
+        }
+        return { success: true, signatures };
+      } catch (err) {
+        reportWalletActionFailure(
+          "executeEarnPolicyRotation",
+          "earn.policy_setup.execute",
+          err
+        );
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : "Earn policy update failed.",
+          signatures,
+        };
+      } finally {
+        setIsActionPending(false);
+      }
+    },
+    [connection, solanaEnv, user?.walletAddress, wallet]
+  );
+
   const executeEarnAutoswapSetup = useCallback(
     async (request: {
       dailySourceMintSpendingCap: bigint;
@@ -8501,6 +8660,7 @@ export function useSmartAccountSidebarData(
     executeEarnDepositBatch,
     executeEarnDepositPolicyStage,
     executeEarnPolicySetup,
+    executeEarnPolicyRotation,
     executeEarnWithdraw,
     executeEarnCleanup,
     prepareEarnAutodepositSetup,

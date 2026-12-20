@@ -107,6 +107,7 @@ import {
   EARN_DEPOSIT_CONFIRMED_BUT_NOT_RECORDED_MESSAGE,
   EARN_DEPOSIT_POLICY_CONFIRMED_BUT_NOT_RECORDED_MESSAGE,
   EARN_WITHDRAW_CONFIRMED_BUT_NOT_RECORDED_MESSAGE,
+  EarnPolicyRotationRequiredClientError,
   EarnPolicyUpdateRequiredClientError,
   getEarnDepositUserErrorMessage,
   isConfirmedSlotUnavailableError,
@@ -1163,24 +1164,38 @@ export function useEarnActions(deps: {
         try {
           preparedDeposit = await runPrepare();
         } catch (error) {
-          if (!(error instanceof EarnPolicyUpdateRequiredClientError)) {
+          if (error instanceof EarnPolicyRotationRequiredClientError) {
+            // The wallet's Earn policies name a retired, compromised router
+            // key, which the server refuses to reuse. Sign the server-built
+            // rotation (remove the retired policies, install a pair for the
+            // current router key) as an inline toast step, then re-prepare.
+            // A second refusal falls through to the normal error path, so
+            // this cannot loop.
+            earnToast.begin("deposit-policy-update");
+            earnToast.loading("Updating Earn policy");
+            const rotation = await smartAccountData.executeEarnPolicyRotation();
+            if (!rotation.success) {
+              throw new Error(rotation.error ?? "Failed to update Earn policy.");
+            }
+          } else if (error instanceof EarnPolicyUpdateRequiredClientError) {
+            // The wallet's legacy route policy cannot authorize this
+            // Token-2022 mint (ASK-2108). Create the owner-neutral pair as an
+            // inline toast step — the legacy pair is never mutated — then
+            // re-prepare: the server resolves the new pair after confirm. A
+            // second update-required failure falls through to the normal
+            // error path, so this cannot loop.
+            earnToast.begin("deposit-policy-update");
+            earnToast.loading("Updating Earn policy");
+            const policySetup = await smartAccountData.executeEarnPolicySetup({
+              force: true,
+            });
+            if (!policySetup.success) {
+              throw new Error(
+                policySetup.error ?? "Failed to update Earn policy."
+              );
+            }
+          } else {
             throw error;
-          }
-          // The wallet's legacy route policy cannot authorize this
-          // Token-2022 mint (ASK-2108). Create the owner-neutral pair as an
-          // inline toast step — the legacy pair is never mutated — then
-          // re-prepare: the server resolves the new pair after confirm. A
-          // second update-required failure falls through to the normal
-          // error path, so this cannot loop.
-          earnToast.begin("deposit-policy-update");
-          earnToast.loading("Updating Earn policy");
-          const policySetup = await smartAccountData.executeEarnPolicySetup({
-            force: true,
-          });
-          if (!policySetup.success) {
-            throw new Error(
-              policySetup.error ?? "Failed to update Earn policy."
-            );
           }
           preparedDeposit = await runPrepare();
         }
@@ -1468,7 +1483,9 @@ export function useEarnActions(deps: {
           haystack.includes("insufficient lamports") ||
           haystack.includes("would result in account being unable to pay rent");
         setDepositError(
-          error instanceof EarnPolicyUpdateRequiredClientError
+          error instanceof EarnPolicyRotationRequiredClientError
+            ? "Update your Earn policy before depositing."
+            : error instanceof EarnPolicyUpdateRequiredClientError
             ? "Update your Earn policy to enable this stablecoin before depositing."
             : isRentError && !haystack.includes("top up")
             ? "Stash must keep a minimum SOL balance for rent. Try a smaller amount."
