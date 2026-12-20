@@ -1,6 +1,6 @@
 # AI Platform Docs
 
-Internal documentation for the shared Ax backbone used by summary generation and future LLM features.
+Internal documentation for the shared Ax backbone used for summary generation and future LLM features.
 
 ## Docs Index
 
